@@ -1,50 +1,45 @@
 # DigAll
 
-An [MCDReforged](https://github.com/MCDReforged/MCDReforged) plugin that gives
-[DiggyScoreboard](https://github.com/Fallen-Breath/DiggyScoreboard) a **real grand total**
-of blocks mined, including **offline and historical** players, with bots excluded.
+[![License](https://img.shields.io/badge/license-MIT-blue)](LICENSE)
 
-DiggyScoreboard counts tool uses (≈ blocks mined) for whoever is **online**. DigAll keeps an
-offline baseline so the `Total` also covers everyone who isn't online right now, i.e. every
-block ever mined on the server.
+An [MCDReforged](https://github.com/MCDReforged/MCDReforged) plugin that adds a grand total to
+[DiggyScoreboard](https://github.com/Fallen-Breath/DiggyScoreboard). It counts every block mined on the
+server, including players who are offline, and leaves bots out.
+
+![A player mines and Total goes up with every block. The player leaves and Total stays the same](docs/img/digall.gif)
+
+*Total goes up while Hobbithole digs, and does not drop when they leave.*
+
+DiggyScoreboard counts tool uses, about one per block mined, for the players who are online.
+DigAll adds what everybody else has mined:
 
 ```
-Total = #off_all  +  Σ( online players, team != <bot_team> )
+Total = digs of offline players + digs of online players (without bots)
 ```
 
-## How it works
+## Installation
 
-On boot (and on demand) DigAll reseeds the offline baseline straight from the vanilla stats
-files (`world/stats/*.json`, keyed by UUID): it sums the tool families
-(pickaxe / axe / shovel / hoe + shears), maps each UUID to a current name, drops bots, and
-writes the per-player `dig-*` scores plus the `#off_*` constants over RCON. It self-heals on
-every restart, so newly tracked players fold in automatically.
+Requires MCDReforged 2.1.0 or newer, with RCON enabled.
 
-Two gotchas it handles:
+1. Install the [DiggyScoreboard](https://github.com/Fallen-Breath/DiggyScoreboard) datapack and run `/function diggy:install`.
+2. Copy the [`datapack`](datapack) folder of this repository to `world/datapacks/dig_all` and run `/reload`. It draws the Total line. It is made for Minecraft 1.21 and 1.21.1.
+3. Install [StatsHelper](https://github.com/CodeW4VE/StatsHelper), which DigAll uses to know the name of each player.
+4. Put DigAll in the MCDReforged `plugins` folder.
+5. Run `!!dig-all` to show the scoreboard on the sidebar.
 
-- **32-bit overflow.** A bot count big enough to wrap a signed 32-bit scoreboard int could
-  drag `#off_all` negative. DigAll excludes the bot team **and** rejects any per-player value
-  with `|v| > 1e9` before summing.
-- **Renames.** Stats are keyed by UUID, so renamed players can appear twice. DigAll reuses
-  StatsHelper's UUID->name map (which carries the rename de-duplication fix, see Credits) and
-  a manual `aliases` table for players whose name history was wiped.
-
-## Requirements
-
-- MCDReforged `>=2.1.0`
-- A Minecraft server with **RCON** enabled
-- [DiggyScoreboard](https://github.com/Fallen-Breath/DiggyScoreboard) installed (the base datapack)
-- [StatsHelper](https://github.com/CodeW4VE/StatsHelper) (for the shared UUID->name map)
+Bots are the members of the team `zBots`. To use another team, change it in the plugin config and in
+`datapack/data/dig_all/function/total.mcfunction`.
 
 ## Commands
 
 ```
+!!dig-all                         # show the scoreboard on the sidebar
 !!dig-all status                  # show the totals
 !!dig-all reseed                  # rebuild the offline baseline from the stats files
 !!MCDR plugin reload dig_all
 ```
 
-## Config
+## Configuration
 
 `config/dig_all/config.json` (generated on first run). Key fields:
 
@@ -56,8 +51,19 @@ Two gotchas it handles:
   get missed or duplicated on crashes, timeouts, restarts and reloads; the periodic reseed rebuilds
   it from the stats (which never drift) so the Total does not slowly wander off.
 
-> Hammering RCON from outside can drop MCDR's internal RCON connection (`!!dig-all` then says
+> Too many RCON requests from outside can drop MCDR's internal RCON connection (`!!dig-all` then says
 > "RCON not available"). A server restart fixes it: MCDR reconnects and reseeds on boot.
+
+## How it works
+
+On start, and every 30 minutes, DigAll reads the vanilla statistics (`world/stats/*.json`), adds up the
+uses of pickaxes, axes, shovels, hoes and shears of each offline player, and writes the result over RCON.
+In between, it moves each player from one side of the sum to the other when they join or leave.
+
+- **Overflow.** A bot can dig enough to overflow a scoreboard value and make the total negative. Values
+  over one billion are ignored, and so is the bot team.
+- **Renamed players.** Statistics are stored by UUID. DigAll uses the names StatsHelper has for them, and
+  the `aliases` table for players who cleared their name history.
 
 ## Credits
 
@@ -68,4 +74,4 @@ Two gotchas it handles:
 
 ## License
 
-[MIT](LICENSE). Part of [CodeW4VE](https://github.com/CodeW4VE).
+[MIT](LICENSE)
