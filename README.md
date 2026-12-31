@@ -22,7 +22,7 @@ Total = digs of offline players + digs of online players (without bots)
 Requires MCDReforged 2.1.0 or newer, with RCON enabled.
 
 1. Install the [DiggyScoreboard](https://github.com/Fallen-Breath/DiggyScoreboard) datapack and run `/function diggy:install`.
-2. Copy the [`datapack`](datapack) folder of this repository to `world/datapacks/dig_all` and run `/reload`. It draws the Total line. It is made for Minecraft 1.21 and 1.21.1.
+2. Put `DigAll-Total-v4.2.2.zip` from the release in `world/datapacks/` (or copy [`datapack`](datapack) to `world/datapacks/dig_all`) and run `/reload`. It draws the Total line. It is made for Minecraft 1.21 and 1.21.1.
 3. Install [StatsHelper](https://github.com/CodeW4VE/StatsHelper), which DigAll uses to know the name of each player.
 4. Put DigAll in the MCDReforged `plugins` folder.
 5. Run `!!dig-all` to show the scoreboard on the sidebar.
